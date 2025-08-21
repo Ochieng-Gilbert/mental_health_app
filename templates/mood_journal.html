@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+
+{% block title %}Mood Journal - Mental Health Companion{% endblock %}
+
+{% block content %}
+<h2>Mood Journal</h2>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <ul class="flashes" style="padding: 0;">
+      {% for category, message in messages %}
+        <li class="{{ category }}" style="color: green; list-style: none; margin-bottom: 10px;">
+          {{ message }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endwith %}
+
+<form method="POST" action="{{ url_for('mood_journal_routes.mood_journal_page') }}">
+
+    <label for="emotion_text">How are you feeling today?</label><br>
+    <textarea name="emotion_text" id="emotion_text" rows="4" cols="50" required></textarea><br><br>
+    <button type="submit">Submit</button>
+</form>
+
+<hr>
+
+<h3>Your Past Mood Logs</h3>
+<ul>
+    {% for log in mood_logs %}
+        <li style="margin-bottom: 10px;">
+            {{ log.timestamp.strftime("%Y-%m-%d %H:%M") }} — 
+            <strong>{{ log.emotion_text }}</strong> 
+            <span style="color: #888;">(Detected: {{ log.detected_emotion }})</span>
+        </li>
+    {% else %}
+        <li>No mood logs found.</li>
+    {% endfor %}
+</ul>
+
+<a href="{{ url_for('user_routes.api_dashboard') }}">← Back to Dashboard</a>
+{% endblock %}

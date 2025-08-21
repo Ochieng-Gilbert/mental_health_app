@@ -1,0 +1,96 @@
+{% extends "layout.html" %}
+
+{% block title %}Feedback - Mental Health Companion{% endblock %}
+
+{% block content %}
+<h2>We value your feedback</h2>
+
+<form id="feedbackForm">
+    <label for="message">Your Feedback:</label><br>
+    <textarea name="message" id="message" rows="5" cols="50" required></textarea><br><br>
+
+    <button type="submit">Submit</button>
+</form>
+
+<div id="feedbackStatus" style="margin-top: 10px; color: green;"></div>
+
+<hr>
+
+<h3>Previous Feedback</h3>
+<ul id="feedbackList">
+    <li>Loading feedback...</li>
+</ul>
+
+<a href="{{ url_for('user_routes.dashboard_page') }}">← Back to Dashboard</a>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const token = localStorage.getItem("jwt_token"); 
+    const userId = localStorage.getItem("user_id");
+
+    const form = document.getElementById("feedbackForm");
+    const statusDiv = document.getElementById("feedbackStatus");
+    const feedbackList = document.getElementById("feedbackList");
+
+    // Fetch existing feedback
+    function loadFeedback() {
+        fetch('/api/feedback', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            feedbackList.innerHTML = "";
+            if (data.length === 0) {
+                feedbackList.innerHTML = "<li>No feedback submitted yet.</li>";
+            } else {
+                data.forEach(item => {
+                    const li = document.createElement("li");
+                    li.innerHTML = `<strong>User ${item.user_id}</strong>: ${item.message}`;
+                    feedbackList.appendChild(li);
+                });
+            }
+        })
+        .catch(err => {
+            feedbackList.innerHTML = "<li>Failed to load feedback.</li>";
+        });
+    }
+
+    // Handle form submission
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const message = document.getElementById("message").value;
+
+        fetch('/api/feedback', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                user_id: userId,
+                message: message
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.feedback_id) {
+                statusDiv.innerText = "✅ Feedback submitted successfully!";
+                form.reset();
+                loadFeedback();
+            } else {
+                statusDiv.innerText = "❌ Error: " + (data.error || "Unknown error");
+            }
+        })
+        .catch(err => {
+            statusDiv.innerText = "❌ Error submitting feedback.";
+        });
+    });
+
+    loadFeedback();
+});
+</script>
+{% endblock %}

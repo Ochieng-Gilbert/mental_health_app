@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .register-box {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
+            width: 320px;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            margin-top: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        button:hover:not(:disabled) {
+            background: #1e7e34;
+        }
+        .error {
+            color: red;
+            margin-top: 8px;
+            text-align: center;
+        }
+        .success {
+            color: green;
+            margin-top: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="register-box">
+    <h2>Register</h2>
+    <form onsubmit="registerUser(); return false;">
+        <input type="text" id="username" placeholder="Username" required>
+        <input type="email" id="user_email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button id="registerBtn" type="submit">Register</button>
+        <p id="message"></p>
+    </form>
+</div>
+
+<script>
+    async function registerUser() {
+        const username = document.getElementById("username").value.trim();
+        const user_email = document.getElementById("user_email").value.trim();
+        const password = document.getElementById("password").value.trim();
+        const messageEl = document.getElementById("message");
+        const registerBtn = document.getElementById("registerBtn");
+
+        messageEl.textContent = "";
+        messageEl.className = "";
+
+        if (!username || !user_email || !password) {
+            messageEl.textContent = "All fields are required.";
+            messageEl.className = "error";
+            return;
+        }
+
+        registerBtn.disabled = true;
+
+        try {
+            // ✅ Corrected register API route
+            const regResponse = await fetch("/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, user_email, password })
+            });
+
+            const regData = await regResponse.json();
+
+            if (!regResponse.ok) {
+                throw new Error(regData.error || "Registration failed.");
+            }
+
+            // ✅ Corrected login API route
+            const loginResponse = await fetch("/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_email, password })
+            });
+
+            const loginData = await loginResponse.json();
+
+            if (!loginResponse.ok) {
+                throw new Error("Registered but login failed. Please log in manually.");
+            }
+
+            localStorage.setItem("access_token", loginData.access_token);
+            localStorage.setItem("user_id", loginData.user_id);
+
+            messageEl.textContent = "Registration successful! Redirecting...";
+            messageEl.className = "success";
+
+            setTimeout(() => {
+                window.location.href = "/dashboard";
+            }, 1000);
+
+        } catch (error) {
+            messageEl.textContent = error.message || "An error occurred. Please try again.";
+            messageEl.className = "error";
+        } finally {
+            registerBtn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>

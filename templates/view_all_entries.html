@@ -1,0 +1,165 @@
+{% extends "layout.html" %}
+
+{% block title %}All Mood Entries - Mental Health Companion{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mood-calendar {
+        margin: 20px 0;
+    }
+    
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .mood-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin: 20px 0;
+    }
+    
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 2em;
+        font-weight: bold;
+        color: #007bff;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    .pagination {
+        display: flex;
+        justify-content: center;
+        margin: 20px 0;
+    }
+    
+    .pagination a {
+        margin: 0 5px;
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        text-decoration: none;
+        color: #007bff;
+    }
+    
+    .pagination a.active {
+        background: #007bff;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">📊 All Mood Entries</h2>
+    
+    <div class="mood-stats">
+        <div class="stat-card">
+            <div class="stat-number">{{ mood_logs.total }}</div>
+            <div class="stat-label">Total Entries</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ mood_logs.items|length }}</div>
+            <div class="stat-label">This Page</div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Mood Entries</h5>
+        </div>
+        <div class="card-body">
+            {% if mood_logs.items %}
+                <div class="list-group">
+                    {% for log in mood_logs.items %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    {% if log.emotion == 'happy' %}😊{% elif log.emotion == 'sad' %}😢{% elif log.emotion == 'angry' %}😠{% elif log.emotion == 'anxious' %}😰{% elif log.emotion == 'excited' %}🤗{% else %}😌{% endif %}
+                                    {{ log.emotion.title() }}
+                                    <small class="text-muted">({{ log.intensity }}/10)</small>
+                                </h6>
+                                <small class="text-muted">{{ log.logged_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                            </div>
+                            {% if log.trigger %}
+                                <p class="mb-1"><strong>Trigger:</strong> {{ log.trigger }}</p>
+                            {% endif %}
+                            {% if log.notes %}
+                                <p class="mb-1">{{ log.notes[:150] }}{% if log.notes|length > 150 %}...{% endif %}</p>
+                            {% endif %}
+                            {% if log.tags %}
+                                <div>
+                                    {% for tag in log.tags.split(',') %}
+                                        <span class="badge bg-secondary">{{ tag.strip() }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Pagination -->
+                {% if mood_logs.pages > 1 %}
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination">
+                            {% if mood_logs.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('mood_journal_routes.view_all_entries', page=mood_logs.prev_num) }}">Previous</a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for page_num in mood_logs.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                {% if page_num %}
+                                    {% if page_num != mood_logs.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('mood_journal_routes.view_all_entries', page=page_num) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if mood_logs.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('mood_journal_routes.view_all_entries', page=mood_logs.next_num) }}">Next</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-inbox" style="font-size: 3em; opacity: 0.5;"></i>
+                    <p class="mt-3 text-muted">No mood entries found. Start tracking your mood!</p>
+                    <a href="{{ url_for('mood_journal_routes.mood_journal') }}" class="btn btn-primary">Add First Entry</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <a href="{{ url_for('mood_journal_routes.mood_journal') }}" class="btn btn-secondary">← Back to Mood Journal</a>
+    </div>
+</div>
+{% endblock %}

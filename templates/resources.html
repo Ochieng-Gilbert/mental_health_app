@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block title %}Resources - Mental Health Companion{% endblock %}
+
+{% block content %}
+<h2>Therapy Resources</h2>
+
+<ul>
+    {% for resource in resources %}
+        <li style="margin-bottom: 20px;">
+            <h3>{{ resource.title }}</h3>
+            <p>{{ resource.description }}</p>
+            <a href="{{ resource.url }}" target="_blank">Access Resource</a><br><br>
+            
+            <form method="POST" action="{{ url_for('rate_resource') }}">
+                <input type="hidden" name="resource_id" value="{{ resource.resource_id }}">
+                <label for="rating">Rate this resource (1–5):</label>
+                <input type="number" name="rating" min="1" max="5" required>
+                <button type="submit">Submit Rating</button>
+            </form>
+        </li>
+    {% else %}
+        <li>No resources available at the moment.</li>
+    {% endfor %}
+</ul>
+
+<a href="{{ url_for('user_routes.api_dashboard') }}">← Back to Dashboard</a>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard - Mental Health Companion{% endblock %}
+
+{% block content %}
+<header class="bg-primary text-white p-3 d-flex justify-content-between align-items-center">
+    <h2>Welcome to Your Dashboard</h2>
+    <button class="btn btn-danger" onclick="logout()">Logout</button>
+</header>
+
+<main class="container mt-4">
+    <h3 id="welcome-msg">Hello, user!</h3>
+    <p>This is your protected dashboard area.</p>
+
+    <hr>
+
+    <h4>Quick Links</h4>
+    <ul>
+        <li><a href="{{ url_for('feedback_page') }}">Submit Feedback</a></li>
+        <li><a href="{{ url_for('home_page') }}">Home</a></li>
+    </ul>
+</main>
+
+<script>
+    const token = localStorage.getItem("jwt_token");
+    const userId = localStorage.getItem("user_id");
+
+    if (!token) {
+        // No token found, redirect to login
+        window.location.href = "{{ url_for('login_page') }}";
+    } else {
+        // Fetch current user info with token
+        fetch("/api/users/me", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        })
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Failed to fetch user info");
+            }
+            return res.json();
+        })
+        .then(data => {
+            const welcomeEl = document.getElementById("welcome-msg");
+            welcomeEl.textContent = `Hello, ${data.username || 'User'}!`;
+        })
+        .catch(err => {
+            console.error(err);
+            logout();
+        });
+    }
+
+    function logout() {
+        localStorage.removeItem("jwt_token");
+        localStorage.removeItem("user_id");
+        window.location.href = "{{ url_for('login_page') }}";
+    }
+</script>
+{% endblock %}

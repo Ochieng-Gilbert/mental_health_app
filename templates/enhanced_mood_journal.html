@@ -1,0 +1,348 @@
+{% extends "layout.html" %}
+
+{% block title %}Enhanced Mood Journal - Mental Health Companion{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mood-selector {
+        display: flex;
+        gap: 15px;
+        margin: 20px 0;
+        flex-wrap: wrap;
+    }
+    
+    .mood-option {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        cursor: pointer;
+        padding: 15px;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .mood-option:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .mood-option.selected {
+        border-color: #007bff;
+        background-color: #f8f9fa;
+    }
+    
+    .mood-emoji {
+        font-size: 2em;
+        margin-bottom: 5px;
+    }
+    
+    .mood-label {
+        font-size: 0.9em;
+        font-weight: 500;
+    }
+    
+    .intensity-slider {
+        margin: 20px 0;
+    }
+    
+    .slider-container {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .intensity-slider input {
+        flex: 1;
+        height: 8px;
+        border-radius: 5px;
+        background: #ddd;
+        outline: none;
+    }
+    
+    .intensity-value {
+        font-weight: bold;
+        color: #007bff;
+        min-width: 30px;
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 5px;
+        display: block;
+    }
+    
+    .tag-input {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 10px;
+    }
+    
+    .tag {
+        background: #e9ecef;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.9em;
+    }
+    
+    .journal-entry {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .entry-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    
+    .entry-mood {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .entry-emoji {
+        font-size: 1.5em;
+    }
+    
+    .entry-intensity {
+        background: #f8f9fa;
+        padding: 3px 8px;
+        border-radius: 10px;
+        font-size: 0.8em;
+    }
+    
+    .entry-date {
+        color: #6c757d;
+        font-size: 0.9em;
+    }
+    
+    .entry-content {
+        margin: 10px 0;
+    }
+    
+    .entry-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 10px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+    }
+    
+    .empty-state i {
+        font-size: 3em;
+        margin-bottom: 15px;
+        opacity: 0.5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">📝 Mood Journal</h2>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">How are you feeling today?</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('mood_journal_routes.mood_journal') }}">
+                        
+                        <!-- Mood Selection -->
+                        <div class="form-group">
+                            <label>Select your mood:</label>
+                            <div class="mood-selector">
+                                <div class="mood-option" data-mood="happy">
+                                    <div class="mood-emoji">😊</div>
+                                    <div class="mood-label">Happy</div>
+                                </div>
+                                <div class="mood-option" data-mood="sad">
+                                    <div class="mood-emoji">😢</div>
+                                    <div class="mood-label">Sad</div>
+                                </div>
+                                <div class="mood-option" data-mood="angry">
+                                    <div class="mood-emoji">😠</div>
+                                    <div class="mood-label">Angry</div>
+                                </div>
+                                <div class="mood-option" data-mood="anxious">
+                                    <div class="mood-emoji">😰</div>
+                                    <div class="mood-label">Anxious</div>
+                                </div>
+                                <div class="mood-option" data-mood="excited">
+                                    <div class="mood-emoji">🤗</div>
+                                    <div class="mood-label">Excited</div>
+                                </div>
+                                <div class="mood-option" data-mood="calm">
+                                    <div class="mood-emoji">😌</div>
+                                    <div class="mood-label">Calm</div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="emotion" id="selected-mood" required>
+                        </div>
+
+                        <!-- Intensity Slider -->
+                        <div class="form-group">
+                            <label>Intensity (1-10):</label>
+                            <div class="intensity-slider">
+                                <div class="slider-container">
+                                    <span>1</span>
+                                    <input type="range" name="intensity" min="1" max="10" value="5" id="intensity-slider">
+                                    <span>10</span>
+                                    <span class="intensity-value" id="intensity-value">5</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Triggers -->
+                        <div class="form-group">
+                            <label for="triggers">What triggered this feeling?</label>
+                            <input type="text" name="triggers" id="triggers" class="form-control" 
+                                   placeholder="e.g., work stress, family, health...">
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="form-group">
+                            <label for="notes">Additional notes:</label>
+                            <textarea name="notes" id="notes" class="form-control" rows="4" 
+                                      placeholder="Describe your feelings in detail..."></textarea>
+                        </div>
+
+                        <!-- Mood Tags -->
+                        <div class="form-group">
+                            <label for="mood_tags">Tags (comma-separated):</label>
+                            <input type="text" name="mood_tags" id="mood_tags" class="form-control" 
+                                   placeholder="e.g., morning, work, family">
+                        </div>
+
+                        <!-- Location & Weather -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="location">Location:</label>
+                                    <input type="text" name="location" id="location" class="form-control" 
+                                           placeholder="Where are you?">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="weather">Weather:</label>
+                                    <select name="weather" id="weather" class="form-control">
+                                        <option value="">Select weather</option>
+                                        <option value="sunny">☀️ Sunny</option>
+                                        <option value="cloudy">☁️ Cloudy</option>
+                                        <option value="rainy">🌧️ Rainy</option>
+                                        <option value="snowy">❄️ Snowy</option>
+                                        <option value="stormy">⛈️ Stormy</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> Save Mood Entry
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Entries</h5>
+                </div>
+                <div class="card-body">
+                    {% if mood_logs %}
+                        {% for log in mood_logs[:5] %}
+                            <div class="journal-entry">
+                                <div class="entry-header">
+                                    <div class="entry-mood">
+                                        <span class="entry-emoji">
+                                            {% if log.emotion == 'happy' %}😊{% elif log.emotion == 'sad' %}😢{% elif log.emotion == 'angry' %}😠{% elif log.emotion == 'anxious' %}😰{% elif log.emotion == 'excited' %}🤗{% else %}😌{% endif %}
+                                        </span>
+                                        <span class="entry-intensity">{{ log.intensity }}/10</span>
+                                    </div>
+                                    <div class="entry-date">{{ log.created_at.strftime('%b %d, %Y') }}</div>
+                                </div>
+                                <div class="entry-content">
+                                    {{ log.notes[:100] }}{% if log.notes|length > 100 %}...{% endif %}
+                                </div>
+                                {% if log.mood_tags %}
+                                    <div class="entry-tags">
+                                        {% for tag in log.mood_tags.split(',') %}
+                                            <span class="tag">{{ tag.strip() }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                        <a href="{{ url_for('mood_journal_routes.view_all_entries') }}" class="btn btn-outline-primary btn-sm w-100">
+                            View All Entries
+                        </a>
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-book"></i>
+                            <p>No mood entries yet.<br>Start tracking your mood!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Mood selection
+document.querySelectorAll('.mood-option').forEach(option => {
+    option.addEventListener('click', function() {
+        document.querySelectorAll('.mood-option').forEach(opt => opt.classList.remove('selected'));
+        this.classList.add('selected');
+        document.getElementById('selected-mood').value = this.dataset.mood;
+    });
+});
+
+// Intensity slider
+const intensitySlider = document.getElementById('intensity-slider');
+const intensityValue = document.getElementById('intensity-value');
+
+intensitySlider.addEventListener('input', function() {
+    intensityValue.textContent = this.value;
+});
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    if (!document.getElementById('selected-mood').value) {
+        e.preventDefault();
+        alert('Please select a mood before submitting.');
+    }
+});
+</script>
+{% endblock %}
